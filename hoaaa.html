@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bó hoa 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+<meta name="claude:search" content="Bó hoa 3D bằng hạt điểm: hoa ly, hoa hồng, giấy gói hồng, nơ, bướm xanh và lời chúc Giáng Sinh bằng hạt trên nền trắng. Kéo để xoay, chụm hai ngón để phóng to. A 3D point cloud flower bouquet.">
+<style>
+:root{--bg:#fff;--fg:#8a4466;color-scheme:light}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+div{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;font:14px system-ui,sans-serif;color:var(--fg)}
+button{font:inherit;color:inherit;background:var(--bg);border:1px solid;border-radius:99px;padding:6px 14px;margin-left:8px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div><span id="msg">Kéo để xoay · chụm để phóng to</span><button id="re">Xem lại</button></div>
+<script>
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:false});
+const TAU=Math.PI*2, Q=matchMedia('(pointer:coarse)').matches?.5:1;
+const D=new Float32Array(1600000*8);let n=0;
+const R=(a=0,b=1)=>a+Math.random()*(b-a), clamp=t=>Math.min(1,Math.max(0,t));
+const mix=(a,b,t)=>{t=clamp(t);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+const C=(r,g,b)=>[r/255,g/255,b/255];
+function add(x,y,z,c,delay,kind=0){
+  let [r,g,b]=c; const j=R(.85,1.12);
+  if(r>g&&b>g){r+=(1-r)*.18;g+=(1-g)*.18;b+=(1-b)*.18}
+  D.set([x,y,z,r*j,g*j,b*j,delay+R(0,.5),kind],n*8);n++;
+}
+const many=(k,f)=>{const m=Math.round(k*Q);for(let i=0;i<m;i++)f(i,m)};
+const norm=v=>{const l=Math.hypot(...v);return v.map(a=>a/l)};
+function frame(c,nr){
+  const w=norm(nr), a=norm([-w[1],w[0]+1e-6,0]);
+  const b=[w[1]*a[2]-w[2]*a[1], w[2]*a[0]-w[0]*a[2], w[0]*a[1]-w[1]*a[0]];
+  return (x,y,z,col,d)=>add(c[0]+x*a[0]+y*b[0]+z*w[0], c[1]+x*a[1]+y*b[1]+z*w[1], c[2]+x*a[2]+y*b[2]+z*w[2], col, d);
+}
+// giấy gói
+function wrap(k,shift,sc,col,edge){many(k,(i,m)=>{
+  const t=R(0,TAU), h=i<m/12?R(.975,1):Math.pow(R(),.8);
+  const r=(.17+.98*Math.pow(h,1.05))*sc*(1+.025*Math.sin(14*t)*h);
+  const y=-.72+1.45*h+(.11*Math.sin(5*t+shift)+.05*Math.sin(9*t)-.12*Math.max(0,Math.cos(t)))*h**4;
+  const s=.78+.22*Math.cos(t-.6)+.06*Math.sin(14*t);
+  add(r*Math.sin(t),y,r*Math.cos(t),h>.97?edge:col.map(v=>v*s),.4+1.4*h);
+})}
+wrap(230000,0,1,C(214,82,150),C(250,190,222));
+wrap(90000,2.2,.96,C(190,62,128),C(240,160,205));
+many(60000,()=>{const t=R(0,TAU),h=R(),r=(.17+.3*h**.8)*(1+.1*Math.sin(9*t)*h),s=.8+.2*Math.cos(t-.6)+.12*Math.sin(9*t);
+  add(r*Math.sin(t),-.72-.5*h+.04*h*Math.sin(5*t),r*Math.cos(t),C(200,70,138).map(v=>v*s),.2+h*.3)});
+// hoa hồng
+function rose(c,nr,col,light,d){const P=frame(c,nr),S=.25,dark=col.map(v=>v*.5);
+  for(let k=0;k<30;k++){const f=(k+1)/30;many(450+750*f,(i,m)=>{
+    const u=R(-1,1), v=i<m/6?R(.93,1):Math.pow(R(),.6);
+    const t=k*2.39996+u*(.75+.45*f)*Math.sqrt(1-.55*u*u*v), r=S*(.08+.82*f+.2*v*v*f);
+    P(r*Math.cos(t),r*Math.sin(t),S*(.62*(1-f)+.38*v*(1-.35*f)-.12*u*u*v),mix(mix(dark,col,v*1.6),light,(v-.82)*6),d+.3*f);
+  })}
+}
+// hoa ly
+function lily(c,nr,d){const P=frame(c,nr),L=.36,spin=R(0,TAU);
+  for(let k=0;k<6;k++){const a=spin+k*TAU/6,w=k%2?.115:.085,ca=Math.cos(a),sa=Math.sin(a);
+    many(5200,(i,m)=>{
+      const s=R();let u=R(-1,1);if(i<m/6)u=Math.sign(u)*R(.9,1);
+      const x=L*s, y=w*u*Math.pow(Math.sin(Math.PI*Math.pow(s,.85)),.9);
+      const z=L*(.55*s-.5*s**3)+.03*u*u-.015*Math.exp(-((u*7)**2))+(k%2)*.012;
+      let col=mix(C(238,36,128),C(250,120,180),(Math.abs(u)-.35)*2);
+      col=mix(col,C(255,240,246),Math.max((Math.abs(u)-.72)*5,(s-.9)*9));
+      col=mix(C(246,214,70),col,(s-.12)*4.5);
+      if(Math.sin(x*260)*Math.sin(y*300)>.75&&s<.6&&s>.22)col=C(120,10,60);
+      P(x*ca-y*sa,x*sa+y*ca,z,col,d);
+    });
+    const e=a+.5;
+    many(260,()=>{const t=R();P(.13*t*Math.cos(e),.13*t*Math.sin(e),.03+.2*t-.05*t*t,C(230,225,130),d+.5)});
+    many(220,()=>P(.13*Math.cos(e)+R(-.014,.014),.13*Math.sin(e)+R(-.014,.014),.18+R(-.014,.014),C(226,120,30),d+.6));
+  }
+}
+// vòm hoa
+const N=27,H=[...Array(N)].map((_,i)=>{const q=Math.sqrt((i+.5)/N),a=i*2.39996;return{q,x:q*Math.sin(a),z:q*Math.cos(a),k:i%2?'Y':'P'}});
+for(const [x,z] of [[-.55,.6],[.5,.55],[.05,.1],[-.8,-.15],[.8,-.1],[.1,-.7],[.15,.9]]){
+  H.filter(h=>h.k!='L').sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0].k='L';
+}
+for(const h of H){
+  let c=[h.x,.74+.55*(1-h.q*h.q),h.z];const nr=[h.x*.85,1,h.z*.85],d=2.2+1.6*h.q;
+  if(h.k=='L')lily(c.map((v,i)=>v+nr[i]*.09),nr,d+.4);
+  else if(h.k=='P')rose(c,nr,C(200,46,108),C(248,150,190),d);
+  else rose(c,nr,C(196,170,84),C(248,236,170),d);
+}
+// lá
+for(let i=0;i<70;i++){const a=R(0,TAU),q=Math.sqrt(R()),P=frame([.9*q*Math.sin(a),.66+.45*(1-q*q),.9*q*Math.cos(a)],[Math.sin(a)*q,.8,Math.cos(a)*q]);
+  many(1500,()=>{const s=R(),u=R(-1,1);P(.3*(s-.5),.09*u*Math.sin(Math.PI*s),.04*u*u,Math.abs(u)<.06?C(150,190,100):mix(C(24,74,34),C(84,150,62),s),1.8+q)});
+}
+// nơ
+const cream=C(240,222,196);
+for(const side of [-1,1]){
+  many(9000,()=>{const t=R(0,TAU);add(side*(.17-.17*Math.cos(t)),-.68+.075*Math.sin(t)+.03*(1-Math.cos(t))+R(-.035,.035),.25+.04*Math.sin(t),cream,1.3)});
+  many(6000,()=>{const s=R();add(side*(.03+.22*s),-.7-.42*s+R(-.035,.035),.25+.2*Math.sin(Math.PI*s*.8),cream,1.5)});
+}
+many(5000,()=>{const v=norm([R(-1,1),R(-1,1),R(-1,1)]);add(v[0]*.065,-.69+v[1]*.05,.27+v[2]*.05,cream,1.2)});
+// bướm
+for(const side of [-1,1])for(const [a,len,w] of [[.6,.27,.11],[-.65,.19,.09]])many(3500,()=>{
+  const s=Math.sqrt(R()),u=R(-1,1),x=len*s,y=w*u*Math.sin(Math.PI*Math.pow(Math.min(s,.97),1.3));
+  add(side*(x*Math.cos(a)-y*Math.sin(a)),x*Math.sin(a)+y*Math.cos(a),0,Math.abs(u)>.88||s>.95?C(12,30,90):mix(C(20,90,220),C(90,220,255),s*1.3-.2),0,side);
+});
+
+const VS=`attribute vec3 pos,col;attribute float delay,kind,id;
+uniform float t,size,yaw,pitch,dist,asp,f,hw,tsize;varying vec3 v;
+vec3 path(float s){return vec3(1.45*sin(s*1.1-1.6),-.35+.55*sin(s*.7)+.08*sin(s*6.),.9*cos(s*1.1-1.6)+.35);}
+float hash(float n){return fract(sin(n)*43758.5453);}
+void main(){vec3 p=pos;
+ if(kind>2.){float k=smoothstep(0.,1.,(t-delay)/1.5);
+  vec2 to=vec2(pos.x/500.*hw,.68-pos.y/500.*hw*asp);
+  vec2 from=to+(vec2(hash(id*.013),hash(id*.027))-.5)*vec2(1.6,1.);
+  gl_Position=t<delay?vec4(2,2,2,1):vec4(mix(from,to,k),-.999,1);
+  gl_PointSize=tsize;v=col;return;}
+ if(kind!=0.){float a=.25+.85*abs(sin(t*9.));p=vec3(p.x*cos(a),p.y,abs(p.x)*sin(a))+path(t);}
+ else{float k=smoothstep(0.,1.,(t-delay)/1.5);
+  vec3 j=vec3(hash(id*.013),hash(id*.027),hash(id*.041))-.5;
+  p=mix(path(min(t,delay)-hash(id*.057)*.7)+j*j*j*1.6,pos,k)+(1.-k)*k*j*.8;
+  if(t<delay-.7){gl_Position=vec4(2,2,2,1);return;}}
+ v=col*(.86+.14*smoothstep(-1.,1.3,p.z+p.y*.5));
+ p.y-=.12;
+ p.xz=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*p.xz;
+ p.yz=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch))*p.yz;
+ p.z-=dist;
+ gl_Position=vec4(p.x*f/asp,p.y*f+.16*p.z,-1.0067*p.z-.2007,-p.z);
+ gl_PointSize=size;}`;
+const FS=`precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1);}`;
+if(!gl){document.getElementById('msg').textContent='Máy này không hỗ trợ WebGL'}else Promise.race([document.fonts.load('700 150px "Dancing Script"','Merry Christmas Ngọc Diệu'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{
+// lời chúc: vẽ chữ ra canvas ẩn rồi lấy điểm ảnh làm hạt
+const tc=document.createElement('canvas');tc.width=1000;tc.height=360;
+const x2=tc.getContext('2d',{willReadFrequently:true});x2.textAlign='center';x2.textBaseline='middle';
+for(const [txt,y,color] of [['Merry Christmas',100,[190,24,24]],['Ngọc Diệu',260,[184,134,11]]]){
+  x2.clearRect(0,0,1000,360);x2.font='700 140px "Dancing Script", cursive';x2.fillText(txt,500,y,960);
+  const a=x2.getImageData(0,0,1000,360).data;
+  for(let py=0;py<360;py+=2)for(let px=0;px<1000;px+=2)
+    if(a[(py*1000+px)*4+3]>128)add(px-500+R(-.6,.6),py-180+R(-.6,.6),0,C(...color),5.2+px/1000+(y>200?.8:0),3);
+}
+const pr=gl.createProgram();
+for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(pr,s)}
+gl.linkProgram(pr);gl.useProgram(pr);
+function buf(data,list,stride){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  for(const [name,size,off] of list){const l=gl.getAttribLocation(pr,name);if(l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,stride,off)}}
+buf(D.subarray(0,n*8),[['pos',3,0],['col',3,12],['delay',1,24],['kind',1,28]],32);
+buf(Float32Array.from({length:n},(_,i)=>i),[['id',1,0]],4);
+const U={};for(const k of ['t','size','yaw','pitch','dist','asp','f','hw','tsize'])U[k]=gl.getUniformLocation(pr,k);
+let yaw=0,pitch=.4,dist=6,start=performance.now(),last=0;const pts=new Map();let gap=0;
+cv.onpointerdown=e=>{pts.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);gap=0};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);gap=0;last=performance.now()};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,e);last=performance.now();
+  if(pts.size==1){yaw+=(e.clientX-o.clientX)*.008;pitch=Math.min(1.4,Math.max(-.5,pitch+(e.clientY-o.clientY)*.006))}
+  else{const [a,b]=[...pts.values()],g=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(gap)dist=Math.min(9,Math.max(2.5,dist*gap/g));gap=g}};
+cv.onwheel=e=>{dist=Math.min(9,Math.max(2.5,dist*(e.deltaY>0?1.08:.93)))};
+document.getElementById('re').onclick=()=>{start=performance.now();yaw=0;pitch=.4;dist=6};
+gl.enable(gl.DEPTH_TEST);gl.clearColor(1,1,1,1);
+(function loop(now){
+  const r=Math.min(devicePixelRatio||1,2),w=cv.clientWidth*r|0,h=cv.clientHeight*r|0;
+  if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(!pts.size&&now-last>2500)yaw+=.003;
+  const asp=w/h,f=3.43*Math.min(1,asp/.9),hw=Math.min(.92,.42/asp);
+  const u={t:Math.max(0,now-start)/1000,size:Math.max(2,h*f/3.73/300*6/dist/Math.sqrt(Q)),yaw,pitch,dist,asp,f,hw,tsize:Math.max(1.5,w*hw/500*1.3)};
+  for(const k in u)gl.uniform1f(U[k],u[k]);
+  gl.drawArrays(gl.POINTS,0,n);requestAnimationFrame(loop);
+})(start=performance.now());
+});
+</script></body></html>
